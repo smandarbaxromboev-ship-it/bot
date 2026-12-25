@@ -139,30 +139,35 @@ const ru = {
     chooseCurrency:
       '🔔 <b>НАСТРОЙКА УВЕДОМЛЕНИЯ</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      'Шаг 1: Выберите валюту:',
-    chooseType: (currencyLabel) =>
+      'Шаг 1: Выберите исходную валюту:',
+    chooseQuoteCurrency: (baseLabel) =>
       '🔔 <b>НАСТРОЙКА УВЕДОМЛЕНИЯ</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Валюта: <b>${currencyLabel}</b>\n\n` +
-      'Шаг 2: Выберите тип уведомления:',
-    chooseCondition: (currencyLabel) =>
+      `Базовая валюта: <b>${baseLabel}</b>\n\n` +
+      'Шаг 2: По отношению к какой валюте отслеживать курс?',
+    chooseType: (pairLabel) =>
+      '🔔 <b>НАСТРОЙКА УВЕДОМЛЕНИЯ</b>\n\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      `Пара: <b>${pairLabel}</b>\n\n` +
+      'Шаг 3: Выберите тип уведомления:',
+    chooseCondition: (pairLabel) =>
       '🎯 <b>ЦЕЛЕВОЙ КУРС</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Валюта: <b>${currencyLabel}</b>\n\n` +
+      `Пара: <b>${pairLabel}</b>\n\n` +
       'Выберите условие срабатывания:',
-    enterTarget: (currencyLabel, currentRate, conditionText) =>
+    enterTarget: (pairLabel, currentRate, conditionText, quoteCode = 'UZS') =>
       '🎯 <b>ЦЕЛЕВОЙ КУРС</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Валюта: <b>${currencyLabel}</b>\n` +
+      `Пара: <b>${pairLabel}</b>\n` +
       `Условие: <b>${conditionText}</b>\n` +
-      (currentRate ? `Текущий курс: <b>${currentRate} UZS</b>\n` : '') +
+      (currentRate ? `Текущий курс: <b>1 = ${currentRate} ${quoteCode}</b>\n` : '') +
       '━━━━━━━━━━━━━━━━━━\n\n' +
-      '💰 Введите желаемый курс в UZS:\n' +
-      '<i>Например: 13000 или 12850.50</i>',
+      `💰 Введите желаемый курс в <b>${quoteCode}</b>:\n` +
+      `<i>Например: ${currentRate || '13000'}</i>`,
     invalidTarget:
       '❌ <b>Некорректное значение курса!</b>\n\n' +
-      'Введите положительное число в UZS.\n' +
-      '<i>Например: 13000</i>',
+      'Введите положительное число.\n' +
+      '<i>Например: 13000 или 0.92</i>',
     chooseFrequency: (summary) =>
       '⏱ <b>ЧАСТОТА УВЕДОМЛЕНИЙ</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +

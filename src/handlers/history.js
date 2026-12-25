@@ -34,7 +34,7 @@ export async function showHistoryMenu(ctx, user) {
  */
 export function registerHistoryHandlers(bot) {
   bot.action('menu:history', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -43,7 +43,7 @@ export function registerHistoryHandlers(bot) {
   });
 
   bot.action(/^hist:ccy:(USD|EUR|RUB)$/, async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const currency = ctx.match[1];
     if (!TRACKED_CURRENCIES.includes(currency)) return;
 
@@ -62,7 +62,7 @@ export function registerHistoryHandlers(bot) {
   });
 
   bot.action(/^hist:period:(USD|EUR|RUB):(7|30|90)$/, async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const currency = ctx.match[1];
     const days = Number(ctx.match[2]);
 

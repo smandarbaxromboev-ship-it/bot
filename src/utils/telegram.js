@@ -30,6 +30,19 @@ export function formatNumber(value, decimals = 2) {
 }
 
 /**
+ * Умное форматирование курса: 2 знака для крупных чисел, 4 для < 10, 6 для < 0.01 (например UZS -> USD).
+ */
+export function formatSmartRate(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return '0';
+  const abs = Math.abs(num);
+  if (abs === 0) return '0.00';
+  if (abs >= 10) return formatNumber(num, 2);
+  if (abs >= 0.01) return formatNumber(num, 4);
+  return formatNumber(num, 6);
+}
+
+/**
  * Форматирует дату YYYY-MM-DD или Date в DD.MM.YYYY.
  */
 export function formatDate(dateInput) {
@@ -195,9 +208,12 @@ export async function sendConfiguredSticker(telegram, chatId, stickerKey) {
   }
 }
 
+// Кэш Telegram file_id загруженных баннеров, чтобы не пересылать PNG-файл каждый раз
+const uploadedPhotoCache = new Map();
+
 /**
  * Безопасно отправляет локальное изображение с HTML-подписью и кнопками.
- * Если файл отсутствует или не удалось отправить — откатывается к обычному HTML-сообщению.
+ * После первой отправки кэширует Telegram file_id для мгновенной доставки.
  */
 export async function sendConfiguredPhotoOrHtml(telegram, chatId, imageKey, captionHtml, extra = {}) {
   const imgPath = getImagePath(imageKey);
@@ -211,17 +227,31 @@ export async function sendConfiguredPhotoOrHtml(telegram, chatId, imageKey, capt
     ...extra,
   };
 
+  const cachedFileId = uploadedPhotoCache.get(imageKey);
+  const photoPayload = cachedFileId || { source: fs.createReadStream(imgPath) };
+
   try {
-    return await telegram.sendPhoto(chatId, { source: fs.createReadStream(imgPath) }, options);
+    const sent = await telegram.sendPhoto(chatId, photoPayload, options);
+    if (!cachedFileId && Array.isArray(sent?.photo) && sent.photo.length > 0) {
+      uploadedPhotoCache.set(imageKey, sent.photo[sent.photo.length - 1].file_id);
+    }
+    return sent;
   } catch (err) {
     if (isUserBlockedError(err)) throw err;
+    if (cachedFileId) {
+      uploadedPhotoCache.delete(imageKey);
+    }
     if (isStyleUnsupportedError(err)) {
       try {
-        return await telegram.sendPhoto(
+        const sent = await telegram.sendPhoto(
           chatId,
           { source: fs.createReadStream(imgPath) },
           stripButtonStyles(options)
         );
+        if (Array.isArray(sent?.photo) && sent.photo.length > 0) {
+          uploadedPhotoCache.set(imageKey, sent.photo[sent.photo.length - 1].file_id);
+        }
+        return sent;
       } catch (retryErr) {
         if (isUserBlockedError(retryErr)) throw retryErr;
       }

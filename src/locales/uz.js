@@ -139,30 +139,35 @@ const uz = {
     chooseCurrency:
       '🔔 <b>BILDIRISHNOMA SOZLASH</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      '1-qadam: Valyutani tanlang:',
-    chooseType: (currencyLabel) =>
+      '1-qadam: Asosiy valyutani tanlang:',
+    chooseQuoteCurrency: (baseLabel) =>
       '🔔 <b>BILDIRISHNOMA SOZLASH</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Valyuta: <b>${currencyLabel}</b>\n\n` +
-      '2-qadam: Bildirishnoma turini tanlang:',
-    chooseCondition: (currencyLabel) =>
+      `Asosiy valyuta: <b>${baseLabel}</b>\n\n` +
+      '2-qadam: Qaysi valyutaga nisbatan kursni kuzatasiz?',
+    chooseType: (pairLabel) =>
+      '🔔 <b>BILDIRISHNOMA SOZLASH</b>\n\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      `Juftlik: <b>${pairLabel}</b>\n\n` +
+      '3-qadam: Bildirishnoma turini tanlang:',
+    chooseCondition: (pairLabel) =>
       '🎯 <b>MAQSADLI KURS</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Valyuta: <b>${currencyLabel}</b>\n\n` +
+      `Juftlik: <b>${pairLabel}</b>\n\n` +
       'Ishga tushish shartini tanlang:',
-    enterTarget: (currencyLabel, currentRate, conditionText) =>
+    enterTarget: (pairLabel, currentRate, conditionText, quoteCode = 'UZS') =>
       '🎯 <b>MAQSADLI KURS</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Valyuta: <b>${currencyLabel}</b>\n` +
+      `Juftlik: <b>${pairLabel}</b>\n` +
       `Shart: <b>${conditionText}</b>\n` +
-      (currentRate ? `Joriy kurs: <b>${currentRate} UZS</b>\n` : '') +
+      (currentRate ? `Joriy kurs: <b>1 = ${currentRate} ${quoteCode}</b>\n` : '') +
       '━━━━━━━━━━━━━━━━━━\n\n' +
-      '💰 Kerakli kurs qiymatini UZS da kiriting:\n' +
-      '<i>Masalan: 13000 yoki 12850.50</i>',
+      `💰 Kerakli kurs qiymatini <b>${quoteCode}</b> da kiriting:\n` +
+      `<i>Masalan: ${currentRate || '13000'}</i>`,
     invalidTarget:
       '❌ <b>Noto‘g‘ri kurs qiymati!</b>\n\n' +
-      'Iltimos, UZS da musbat son kiriting.\n' +
-      '<i>Masalan: 13000</i>',
+      'Iltimos, musbat son kiriting.\n' +
+      '<i>Masalan: 13000 yoki 0.92</i>',
     chooseFrequency: (summary) =>
       '⏱ <b>BILDIRISHNOMA CHASTOTASI</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +

@@ -72,7 +72,7 @@ export async function handleSettingsNameInput(ctx, user, text) {
  */
 export function registerSettingsHandlers(bot) {
   bot.action('menu:settings', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -81,7 +81,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action('menu:language', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -96,7 +96,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action('settings:language', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') return;
 
@@ -110,7 +110,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action(/^set_lang:(ru|uz|en)$/, async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const newLang = ctx.match[1];
     if (!SUPPORTED_LANGUAGES.includes(newLang)) return;
 
@@ -130,7 +130,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action('settings:name', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') return;
 
@@ -146,7 +146,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action('settings:default_ccy', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') return;
 
@@ -160,7 +160,7 @@ export function registerSettingsHandlers(bot) {
   });
 
   bot.action(/^settings:set_ccy:(UZS|RUB|EUR|USD)$/, async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const currency = ctx.match[1];
     if (!SUPPORTED_CURRENCIES.includes(currency)) return;
 

@@ -139,30 +139,35 @@ const en = {
     chooseCurrency:
       '🔔 <b>CONFIGURE ALERT</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      'Step 1: Select a currency:',
-    chooseType: (currencyLabel) =>
+      'Step 1: Select base currency:',
+    chooseQuoteCurrency: (baseLabel) =>
       '🔔 <b>CONFIGURE ALERT</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Currency: <b>${currencyLabel}</b>\n\n` +
-      'Step 2: Choose the alert trigger:',
-    chooseCondition: (currencyLabel) =>
+      `Base currency: <b>${baseLabel}</b>\n\n` +
+      'Step 2: Select quote currency to compare against:',
+    chooseType: (pairLabel) =>
+      '🔔 <b>CONFIGURE ALERT</b>\n\n' +
+      '━━━━━━━━━━━━━━━━━━\n' +
+      `Pair: <b>${pairLabel}</b>\n\n` +
+      'Step 3: Choose the alert trigger:',
+    chooseCondition: (pairLabel) =>
       '🎯 <b>TARGET RATE</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Currency: <b>${currencyLabel}</b>\n\n` +
+      `Pair: <b>${pairLabel}</b>\n\n` +
       'Select trigger condition:',
-    enterTarget: (currencyLabel, currentRate, conditionText) =>
+    enterTarget: (pairLabel, currentRate, conditionText, quoteCode = 'UZS') =>
       '🎯 <b>TARGET RATE</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      `Currency: <b>${currencyLabel}</b>\n` +
+      `Pair: <b>${pairLabel}</b>\n` +
       `Condition: <b>${conditionText}</b>\n` +
-      (currentRate ? `Current rate: <b>${currentRate} UZS</b>\n` : '') +
+      (currentRate ? `Current rate: <b>1 = ${currentRate} ${quoteCode}</b>\n` : '') +
       '━━━━━━━━━━━━━━━━━━\n\n' +
-      '💰 Enter your target rate in UZS:\n' +
-      '<i>Example: 13000 or 12850.50</i>',
+      `💰 Enter your target rate in <b>${quoteCode}</b>:\n` +
+      `<i>Example: ${currentRate || '13000'}</i>`,
     invalidTarget:
       '❌ <b>Invalid rate value!</b>\n\n' +
-      'Please enter a positive number in UZS.\n' +
-      '<i>Example: 13000</i>',
+      'Please enter a positive number.\n' +
+      '<i>Example: 13000 or 0.92</i>',
     chooseFrequency: (summary) =>
       '⏱ <b>ALERT FREQUENCY</b>\n\n' +
       '━━━━━━━━━━━━━━━━━━\n' +

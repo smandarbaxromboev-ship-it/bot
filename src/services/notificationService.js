@@ -1,8 +1,10 @@
 import { Alert } from '../models/Alert.js';
 import { getLocale } from '../locales/index.js';
+import { getPairRate, getPreviousPairRate } from './currencyService.js';
 import {
   formatDate,
   formatNumber,
+  formatSmartRate,
   isUserBlockedError,
   sendConfiguredPhotoOrHtml,
   sendConfiguredSticker,
@@ -10,9 +12,6 @@ import {
 import { alertNotificationKeyboard } from '../keyboards/menus.js';
 import { disableUserNotificationsByTelegramId } from './userService.js';
 
-/**
- * Проверяет, совпадает ли календарная дата timestamp с сегодняшним днём.
- */
 function isSameDay(dateA, dateB = new Date()) {
   if (!dateA) return false;
   const a = new Date(dateA);
@@ -25,8 +24,7 @@ function isSameDay(dateA, dateB = new Date()) {
 }
 
 /**
- * Проверяет все активные уведомления пользователей на основе централизованно
- * загруженных курсов и отправляет сообщения только при реальном срабатывании.
+ * Проверяет все активные уведомления пользователей для любых пар валют (UZS, USD, EUR, RUB).
  */
 export async function processAlertsForRates(bot, ratesData) {
   if (!ratesData || !ratesData.rates || ratesData.isStale) {
@@ -45,16 +43,18 @@ export async function processAlertsForRates(bot, ratesData) {
 
   for (const alert of alerts) {
     const user = alert.user_id;
-    const rateInfo = ratesData.rates[alert.currency];
-    if (!rateInfo) continue;
+    const baseCurrency = alert.currency;
+    const quoteCurrency = alert.quote_currency || 'UZS';
+    const currentRate = getPairRate(baseCurrency, quoteCurrency, ratesData.rates);
+    if (currentRate === null) continue;
 
-    const currentRate = Number(rateInfo.rate);
-    const rateDate = rateInfo.rateDate;
+    const rateDate = ratesData.rateDate;
     const prevProcessedRate =
       alert.last_processed_rate !== null && alert.last_processed_rate !== undefined
         ? Number(alert.last_processed_rate)
         : null;
-    const basePrevRate = prevProcessedRate !== null ? prevProcessedRate : rateInfo.previousRate;
+    const fallbackPrev = getPreviousPairRate(baseCurrency, quoteCurrency, ratesData.rates);
+    const basePrevRate = prevProcessedRate !== null ? prevProcessedRate : fallbackPrev;
 
     let shouldNotify = false;
     let nextTargetCrossed = Boolean(alert.target_crossed);
@@ -82,21 +82,21 @@ export async function processAlertsForRates(bot, ratesData) {
       const alreadyProcessedSameState =
         alert.last_processed_date === rateDate &&
         prevProcessedRate !== null &&
-        prevProcessedRate === currentRate;
+        Math.abs(prevProcessedRate - currentRate) < 1e-8;
 
       const blockedByDailyLimit =
         alert.frequency === 'daily' && isSameDay(alert.last_triggered_at);
 
       if (!alreadyProcessedSameState && !blockedByDailyLimit && basePrevRate !== null) {
-        const diff = Number((currentRate - basePrevRate).toFixed(4));
+        const diff = currentRate - basePrevRate;
 
-        if (alert.alert_type === 'increase' && diff > 0) {
+        if (alert.alert_type === 'increase' && diff > 1e-8) {
           shouldNotify = true;
           notificationKind = 'growth';
-        } else if (alert.alert_type === 'decrease' && diff < 0) {
+        } else if (alert.alert_type === 'decrease' && diff < -1e-8) {
           shouldNotify = true;
           notificationKind = 'decline';
-        } else if (alert.alert_type === 'any' && diff !== 0) {
+        } else if (alert.alert_type === 'any' && Math.abs(diff) > 1e-8) {
           shouldNotify = true;
           notificationKind = diff > 0 ? 'growth' : 'decline';
         }
@@ -106,8 +106,13 @@ export async function processAlertsForRates(bot, ratesData) {
     if (shouldNotify) {
       const delivered = await sendAlertMessage(
         bot,
-        { ...alert, telegram_id: user.telegram_id, language: user.language },
-        rateInfo,
+        {
+          ...alert,
+          quote_currency: quoteCurrency,
+          telegram_id: user.telegram_id,
+          language: user.language,
+        },
+        { rate: currentRate, rateDate },
         basePrevRate,
         notificationKind
       );
@@ -127,7 +132,8 @@ export async function processAlertsForRates(bot, ratesData) {
         }
       );
     } else if (
-      prevProcessedRate !== currentRate ||
+      prevProcessedRate === null ||
+      Math.abs(prevProcessedRate - currentRate) > 1e-8 ||
       alert.last_processed_date !== rateDate ||
       nextTargetCrossed !== Boolean(alert.target_crossed)
     ) {
@@ -147,36 +153,35 @@ export async function processAlertsForRates(bot, ratesData) {
   return { checked: alerts.length, sent: sentCount };
 }
 
-/**
- * Формирует и отправляет красивое уведомление пользователю.
- */
 async function sendAlertMessage(bot, alert, rateInfo, prevRate, kind) {
   const lang = alert.language || 'ru';
   const t = getLocale(lang);
-  const ccy = t.currencies[alert.currency];
+  const baseCcy = t.currencies[alert.currency];
+  const quoteCcy = t.currencies[alert.quote_currency || 'UZS'];
   const currentRate = Number(rateInfo.rate);
   const referenceRate = prevRate !== null ? Number(prevRate) : currentRate;
-  const diff = Number((currentRate - referenceRate).toFixed(4));
+  const diff = currentRate - referenceRate;
   const diffPercent =
     referenceRate > 0 ? Number(((diff / referenceRate) * 100).toFixed(2)) : 0;
 
   const isPositive = diff >= 0;
   const sign = diff > 0 ? '+' : '';
+  const pairTitle = `${baseCcy.code}/${quoteCcy.code}`;
 
   let title;
   if (kind === 'target') {
-    title = t.alerts.notification.targetTitle(ccy.name);
+    title = t.alerts.notification.targetTitle(pairTitle);
   } else if (kind === 'decline') {
-    title = t.alerts.notification.declineTitle(ccy.name);
+    title = t.alerts.notification.declineTitle(pairTitle);
   } else {
-    title = t.alerts.notification.growthTitle(ccy.name);
+    title = t.alerts.notification.growthTitle(pairTitle);
   }
 
   const lines = [
     title,
     '',
     '━━━━━━━━━━━━━━━━━━',
-    `${ccy.flag} <b>${ccy.code} / UZS</b>`,
+    `${baseCcy.flag} <b>1 ${baseCcy.code} → ${quoteCcy.flag} ${quoteCcy.code}</b>`,
     '━━━━━━━━━━━━━━━━━━',
     '',
   ];
@@ -184,19 +189,23 @@ async function sendAlertMessage(bot, alert, rateInfo, prevRate, kind) {
   if (kind === 'target') {
     const condText = t.alerts.conditions[alert.condition] || '';
     lines.push(
-      `🎯 ${t.alerts.notification.targetRate}: <b>${formatNumber(alert.target_rate, 2)} UZS</b> (${condText})`
+      `🎯 ${t.alerts.notification.targetRate}: <b>${formatSmartRate(alert.target_rate)} ${quoteCcy.code}</b> (${condText})`
     );
-    lines.push(`💰 ${t.alerts.notification.newRate}: <b>${formatNumber(currentRate, 2)} UZS</b>`);
+    lines.push(
+      `💰 ${t.alerts.notification.newRate}: <b>${formatSmartRate(currentRate)} ${quoteCcy.code}</b>`
+    );
   } else {
     lines.push(
-      `▫️ ${t.alerts.notification.prevRate}: <b>${formatNumber(referenceRate, 2)} UZS</b>`
+      `▫️ ${t.alerts.notification.prevRate}: <b>${formatSmartRate(referenceRate)} ${quoteCcy.code}</b>`
     );
-    lines.push(`▫️ ${t.alerts.notification.newRate}: <b>${formatNumber(currentRate, 2)} UZS</b>`);
+    lines.push(
+      `▫️ ${t.alerts.notification.newRate}: <b>${formatSmartRate(currentRate)} ${quoteCcy.code}</b>`
+    );
   }
 
   lines.push('');
   lines.push(
-    `${isPositive ? '🟢' : '🔴'} ${t.alerts.notification.diff}: <b>${sign}${formatNumber(diff, 2)} UZS</b>`
+    `${isPositive ? '🟢' : '🔴'} ${t.alerts.notification.diff}: <b>${sign}${formatSmartRate(diff)} ${quoteCcy.code}</b>`
   );
   lines.push(
     `${isPositive ? '📈' : '📉'} ${t.alerts.notification.diffPercent}: <b>${sign}${formatNumber(diffPercent, 2)}%</b>`

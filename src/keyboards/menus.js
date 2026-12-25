@@ -68,10 +68,9 @@ export function cancelInputKeyboard(lang = 'ru', backAction = 'menu:main') {
 
 export function converterResultKeyboard(lang = 'ru', sourceCurrency = 'USD') {
   const b = getLocale(lang).buttons;
-  const watchCcy = sourceCurrency === 'UZS' ? 'USD' : sourceCurrency;
   return inline([
     [btn(b.newConversion, 'menu:converter', 'primary')],
-    [btn(b.watchRate, `alert:ccy:${watchCcy}`, 'success')],
+    [btn(b.watchRate, `alert:base:${sourceCurrency}`, 'success')],
     [btn(b.mainMenu, 'menu:main')],
   ]);
 }
@@ -94,7 +93,33 @@ export function alertsMainKeyboard(lang = 'ru') {
   ]);
 }
 
-export function trackedCurrencyKeyboard(lang = 'ru', prefix = 'alert:ccy', backAction = 'menu:alerts') {
+export function allCurrenciesKeyboard(lang = 'ru', prefix = 'alert:base', backAction = 'menu:alerts') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn('🇺🇿 UZS', `${prefix}:UZS`, 'primary'), btn('🇷🇺 RUB', `${prefix}:RUB`, 'primary')],
+    [btn('🇪🇺 EUR', `${prefix}:EUR`, 'primary'), btn('🇺🇸 USD', `${prefix}:USD`, 'primary')],
+    [btn(b.back, backAction), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function quoteCurrencyKeyboard(lang = 'ru', baseCurrency = 'USD') {
+  const t = getLocale(lang);
+  const b = t.buttons;
+  const others = ['UZS', 'USD', 'EUR', 'RUB'].filter((c) => c !== baseCurrency);
+
+  const rows = [];
+  for (let i = 0; i < others.length; i += 2) {
+    const pair = others.slice(i, i + 2).map((code) => {
+      const info = t.currencies[code];
+      return btn(`${info.flag} ${code}`, `alert:pair:${baseCurrency}:${code}`, 'primary');
+    });
+    rows.push(pair);
+  }
+  rows.push([btn(b.back, 'alert:add'), btn(b.mainMenu, 'menu:main')]);
+  return inline(rows);
+}
+
+export function trackedCurrencyKeyboard(lang = 'ru', prefix = 'hist:ccy', backAction = 'menu:main') {
   const b = getLocale(lang).buttons;
   return inline([
     [btn('🇺🇸 USD', `${prefix}:USD`, 'primary'), btn('🇪🇺 EUR', `${prefix}:EUR`, 'primary')],
@@ -103,23 +128,26 @@ export function trackedCurrencyKeyboard(lang = 'ru', prefix = 'alert:ccy', backA
   ]);
 }
 
-export function alertTypeKeyboard(lang = 'ru', currency = 'USD') {
+export function alertTypeKeyboard(lang = 'ru', baseCurrency = 'USD', quoteCurrency = 'UZS') {
   const b = getLocale(lang).buttons;
   return inline([
-    [btn(b.alertIncrease, `alert:type:${currency}:increase`, 'success'), btn(b.alertDecrease, `alert:type:${currency}:decrease`, 'danger')],
-    [btn(b.alertAny, `alert:type:${currency}:any`, 'primary')],
-    [btn(b.alertTarget, `alert:type:${currency}:target`, 'primary')],
+    [
+      btn(b.alertIncrease, `alert:type:${baseCurrency}:${quoteCurrency}:increase`, 'success'),
+      btn(b.alertDecrease, `alert:type:${baseCurrency}:${quoteCurrency}:decrease`, 'danger'),
+    ],
+    [btn(b.alertAny, `alert:type:${baseCurrency}:${quoteCurrency}:any`, 'primary')],
+    [btn(b.alertTarget, `alert:type:${baseCurrency}:${quoteCurrency}:target`, 'primary')],
     [btn(b.disableAllAlerts, 'alert:disable', 'danger')],
-    [btn(b.back, 'alert:add'), btn(b.mainMenu, 'menu:main')],
+    [btn(b.back, `alert:base:${baseCurrency}`), btn(b.mainMenu, 'menu:main')],
   ]);
 }
 
-export function alertConditionKeyboard(lang = 'ru', currency = 'USD') {
+export function alertConditionKeyboard(lang = 'ru', baseCurrency = 'USD', quoteCurrency = 'UZS') {
   const b = getLocale(lang).buttons;
   return inline([
-    [btn(b.condGte, `alert:cond:${currency}:gte`, 'success')],
-    [btn(b.condLte, `alert:cond:${currency}:lte`, 'danger')],
-    [btn(b.back, `alert:ccy:${currency}`), btn(b.mainMenu, 'menu:main')],
+    [btn(b.condGte, `alert:cond:${baseCurrency}:${quoteCurrency}:gte`, 'success')],
+    [btn(b.condLte, `alert:cond:${baseCurrency}:${quoteCurrency}:lte`, 'danger')],
+    [btn(b.back, `alert:pair:${baseCurrency}:${quoteCurrency}`), btn(b.mainMenu, 'menu:main')],
   ]);
 }
 
@@ -139,7 +167,8 @@ export function alertsListKeyboard(lang = 'ru', alerts = []) {
   const rows = [];
 
   for (const a of alerts) {
-    const ccy = t.currencies[a.currency];
+    const baseCcy = t.currencies[a.currency];
+    const quoteCode = a.quote_currency || 'UZS';
     const statusIcon = a.enabled ? '🟢' : '⏸';
     const shortType =
       a.alert_type === 'target'
@@ -151,7 +180,7 @@ export function alertsListKeyboard(lang = 'ru', alerts = []) {
             : '📊';
 
     rows.push([
-      btn(`${statusIcon} ${ccy.flag} ${a.currency} ${shortType}`, `alert:toggle:${a.id}`),
+      btn(`${statusIcon} ${baseCcy.flag} ${a.currency}/${quoteCode} ${shortType}`, `alert:toggle:${a.id}`),
       btn(b.deleteAlert, `alert:delete:${a.id}`, 'danger'),
     ]);
   }

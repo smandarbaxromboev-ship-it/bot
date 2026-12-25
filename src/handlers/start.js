@@ -154,7 +154,7 @@ export function registerStartHandlers(bot) {
   });
 
   bot.action('menu:main', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -163,7 +163,7 @@ export function registerStartHandlers(bot) {
   });
 
   bot.action('menu:rates', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -181,7 +181,7 @@ export function registerStartHandlers(bot) {
   });
 
   bot.action('menu:profile', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);

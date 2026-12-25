@@ -110,7 +110,7 @@ export async function handleConverterAmountInput(ctx, user, text) {
  */
 export function registerConverterHandlers(bot) {
   bot.action('menu:converter', async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
@@ -119,7 +119,7 @@ export function registerConverterHandlers(bot) {
   });
 
   bot.action(/^conv:ccy:(UZS|RUB|EUR|USD)$/, async (ctx) => {
-    await safeAnswerCbQuery(ctx);
+    safeAnswerCbQuery(ctx);
     const currency = ctx.match[1];
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {

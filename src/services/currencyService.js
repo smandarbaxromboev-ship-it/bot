@@ -7,7 +7,7 @@ const CBU_LATEST_URL = 'https://cbu.uz/uz/arkhiv-kursov-valyut/json/';
 const CBU_ARCHIVE_URL = 'https://cbu.uz/uz/arkhiv-kursov-valyut/json';
 const QUICKCHART_URL = 'https://quickchart.io/chart';
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 минут кэш в памяти
+const CACHE_TTL_MS = 30 * 60 * 1000; // 30 минут кэш в RAM для мгновенных ответов
 let memoryCache = null;
 let memoryCacheAt = 0;
 
@@ -195,6 +195,38 @@ export async function getLatestRates({ forceRefresh = false } = {}) {
     }
     return null;
   }
+}
+
+/**
+ * Вычисляет курс любой пары валют (например USD -> EUR, UZS -> USD, RUB -> EUR).
+ */
+export function getPairRate(baseCurrency, quoteCurrency, ratesMap) {
+  if (!ratesMap || baseCurrency === quoteCurrency) return 1;
+  const baseInUzs = baseCurrency === 'UZS' ? 1 : Number(ratesMap?.[baseCurrency]?.rate);
+  const quoteInUzs = quoteCurrency === 'UZS' ? 1 : Number(ratesMap?.[quoteCurrency]?.rate);
+  if (!Number.isFinite(baseInUzs) || !Number.isFinite(quoteInUzs) || quoteInUzs <= 0) {
+    return null;
+  }
+  return baseInUzs / quoteInUzs;
+}
+
+/**
+ * Вычисляет предыдущий курс пары валют (для расчёта изменения).
+ */
+export function getPreviousPairRate(baseCurrency, quoteCurrency, ratesMap) {
+  if (!ratesMap || baseCurrency === quoteCurrency) return 1;
+  const basePrev =
+    baseCurrency === 'UZS'
+      ? 1
+      : Number(ratesMap?.[baseCurrency]?.previousRate ?? ratesMap?.[baseCurrency]?.rate);
+  const quotePrev =
+    quoteCurrency === 'UZS'
+      ? 1
+      : Number(ratesMap?.[quoteCurrency]?.previousRate ?? ratesMap?.[quoteCurrency]?.rate);
+  if (!Number.isFinite(basePrev) || !Number.isFinite(quotePrev) || quotePrev <= 0) {
+    return null;
+  }
+  return basePrev / quotePrev;
 }
 
 /**

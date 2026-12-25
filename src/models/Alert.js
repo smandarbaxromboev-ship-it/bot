@@ -10,7 +10,13 @@ const alertSchema = new mongoose.Schema(
     },
     currency: {
       type: String,
-      enum: ['USD', 'EUR', 'RUB'],
+      enum: ['UZS', 'USD', 'EUR', 'RUB'],
+      required: true,
+    },
+    quote_currency: {
+      type: String,
+      enum: ['UZS', 'USD', 'EUR', 'RUB'],
+      default: 'UZS',
       required: true,
     },
     alert_type: {
@@ -45,7 +51,7 @@ const alertSchema = new mongoose.Schema(
       default: null,
     },
     last_processed_date: {
-      type: String, // ISO формат YYYY-MM-DD
+      type: String,
       default: null,
     },
     target_crossed: {
@@ -61,6 +67,6 @@ const alertSchema = new mongoose.Schema(
   }
 );
 
-alertSchema.index({ currency: 1, enabled: 1 });
+alertSchema.index({ currency: 1, quote_currency: 1, enabled: 1 });
 
 export const Alert = mongoose.model('Alert', alertSchema);

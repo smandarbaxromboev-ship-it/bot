@@ -1,3 +1,4 @@
+import dns from 'dns';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 
@@ -5,6 +6,8 @@ dotenv.config();
 
 /**
  * Подключается к MongoDB через Mongoose.
+ * На Windows локальный роутер часто отклоняет SRV-запросы (querySrv ECONNREFUSED),
+ * поэтому при такой ошибке автоматически переключаемся на публичные DNS (8.8.8.8 / 1.1.1.1).
  */
 export async function connectDatabase() {
   const uri = process.env.MONGO_URI;
@@ -20,9 +23,22 @@ export async function connectDatabase() {
     console.warn('[MongoDB] Соединение разорвано.');
   });
 
-  await mongoose.connect(uri, {
+  const options = {
     serverSelectionTimeoutMS: 8000,
-  });
+    family: 4,
+  };
+
+  try {
+    await mongoose.connect(uri, options);
+  } catch (err) {
+    if (/querySrv|ECONNREFUSED|ESERVFAIL|ETIMEOUT/i.test(err.message) && uri.startsWith('mongodb+srv://')) {
+      console.warn('[MongoDB] Локальный DNS отклонил SRV-запрос, переключаюсь на 8.8.8.8 / 1.1.1.1...');
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+      await mongoose.connect(uri, options);
+    } else {
+      throw err;
+    }
+  }
 
   return mongoose.connection;
 }

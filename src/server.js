@@ -81,9 +81,15 @@ async function bootstrap() {
   if (!WEBHOOK_DOMAIN) {
     botMode = 'polling';
     await botInstance.telegram.deleteWebhook({ drop_pending_updates: false });
-    await botInstance.launch();
-    botOnline = true;
-    console.log('[Bot] Currency Alert Bot запущен в режиме Long Polling!');
+    botInstance
+      .launch({}, () => {
+        botOnline = true;
+        console.log('[Bot] Currency Alert Bot запущен в режиме Long Polling!');
+      })
+      .catch((err) => {
+        botOnline = false;
+        console.error('[Bot] Ошибка работы Long Polling:', err.message);
+      });
   }
 
   // 6. Запускаем фоновую проверку курсов (node-cron)

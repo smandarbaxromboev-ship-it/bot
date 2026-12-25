@@ -1,0 +1,225 @@
+import { Markup } from 'telegraf';
+import { getLocale } from '../locales/index.js';
+
+/**
+ * Создаёт inline-кнопку с опциональным цветным стилем Telegram Bot API
+ * ('primary' — синий, 'success' — зелёный, 'danger' — красный).
+ * Если API не поддерживает style, telegram.js автоматически откатится к обычной кнопке.
+ */
+function btn(text, callback_data, style = null) {
+  const button = { text, callback_data };
+  if (style) button.style = style;
+  return button;
+}
+
+function inline(rows) {
+  return {
+    reply_markup: {
+      inline_keyboard: rows,
+    },
+  };
+}
+
+export function mainMenuKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.converter, 'menu:converter', 'primary'), btn(b.allRates, 'menu:rates', 'primary')],
+    [btn(b.alerts, 'menu:alerts', 'primary'), btn(b.history, 'menu:history', 'primary')],
+    [btn(b.profile, 'menu:profile'), btn(b.settings, 'menu:settings')],
+    [btn(b.language, 'menu:language')],
+  ]);
+}
+
+export function mainReplyKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return Markup.keyboard([
+    [b.converter, b.allRates],
+    [b.alerts, b.history],
+    [b.settings, b.mainMenu],
+  ]).resize();
+}
+
+export function languageKeyboard(prefix = 'reg_lang', showNav = false, backAction = 'menu:main', lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  const rows = [
+    [btn('🇷🇺 Русский', `${prefix}:ru`, 'primary')],
+    [btn('🇺🇿 O‘zbekcha', `${prefix}:uz`, 'primary')],
+    [btn('🇬🇧 English', `${prefix}:en`, 'primary')],
+  ];
+  if (showNav) {
+    rows.push([btn(b.back, backAction), btn(b.mainMenu, 'menu:main')]);
+  }
+  return inline(rows);
+}
+
+export function converterCurrencyKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn('🇺🇿 UZS', 'conv:ccy:UZS', 'primary'), btn('🇷🇺 RUB', 'conv:ccy:RUB', 'primary')],
+    [btn('🇪🇺 EUR', 'conv:ccy:EUR', 'primary'), btn('🇺🇸 USD', 'conv:ccy:USD', 'primary')],
+    [btn(b.back, 'menu:main'), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function cancelInputKeyboard(lang = 'ru', backAction = 'menu:main') {
+  const b = getLocale(lang).buttons;
+  return inline([[btn(b.back, backAction), btn(b.mainMenu, 'menu:main')]]);
+}
+
+export function converterResultKeyboard(lang = 'ru', sourceCurrency = 'USD') {
+  const b = getLocale(lang).buttons;
+  const watchCcy = sourceCurrency === 'UZS' ? 'USD' : sourceCurrency;
+  return inline([
+    [btn(b.newConversion, 'menu:converter', 'primary')],
+    [btn(b.watchRate, `alert:ccy:${watchCcy}`, 'success')],
+    [btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function allRatesKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.refresh, 'rates:refresh', 'primary')],
+    [btn(b.converter, 'menu:converter'), btn(b.alerts, 'menu:alerts')],
+    [btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function alertsMainKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.enableAlerts, 'alert:enable', 'success'), btn(b.disableAlerts, 'alert:disable', 'danger')],
+    [btn(b.addAlert, 'alert:add', 'primary'), btn(b.myAlerts, 'alert:list', 'primary')],
+    [btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function trackedCurrencyKeyboard(lang = 'ru', prefix = 'alert:ccy', backAction = 'menu:alerts') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn('🇺🇸 USD', `${prefix}:USD`, 'primary'), btn('🇪🇺 EUR', `${prefix}:EUR`, 'primary')],
+    [btn('🇷🇺 RUB', `${prefix}:RUB`, 'primary')],
+    [btn(b.back, backAction), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function alertTypeKeyboard(lang = 'ru', currency = 'USD') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.alertIncrease, `alert:type:${currency}:increase`, 'success'), btn(b.alertDecrease, `alert:type:${currency}:decrease`, 'danger')],
+    [btn(b.alertAny, `alert:type:${currency}:any`, 'primary')],
+    [btn(b.alertTarget, `alert:type:${currency}:target`, 'primary')],
+    [btn(b.disableAllAlerts, 'alert:disable', 'danger')],
+    [btn(b.back, 'alert:add'), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function alertConditionKeyboard(lang = 'ru', currency = 'USD') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.condGte, `alert:cond:${currency}:gte`, 'success')],
+    [btn(b.condLte, `alert:cond:${currency}:lte`, 'danger')],
+    [btn(b.back, `alert:ccy:${currency}`), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function alertFrequencyKeyboard(lang = 'ru', backAction = 'menu:alerts') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.freqOnChange, 'alert:freq:on_change', 'primary')],
+    [btn(b.freqDaily, 'alert:freq:daily', 'primary')],
+    [btn(b.freqThreshold, 'alert:freq:threshold_only', 'primary')],
+    [btn(b.back, backAction), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function alertsListKeyboard(lang = 'ru', alerts = []) {
+  const t = getLocale(lang);
+  const b = t.buttons;
+  const rows = [];
+
+  for (const a of alerts) {
+    const ccy = t.currencies[a.currency];
+    const statusIcon = a.enabled ? '🟢' : '⏸';
+    const shortType =
+      a.alert_type === 'target'
+        ? `${a.condition === 'gte' ? '≥' : '≤'}${Number(a.target_rate)}`
+        : a.alert_type === 'increase'
+          ? '📈'
+          : a.alert_type === 'decrease'
+            ? '📉'
+            : '📊';
+
+    rows.push([
+      btn(`${statusIcon} ${ccy.flag} ${a.currency} ${shortType}`, `alert:toggle:${a.id}`),
+      btn(b.deleteAlert, `alert:delete:${a.id}`, 'danger'),
+    ]);
+  }
+
+  rows.push([btn(b.addAlert, 'alert:add', 'success')]);
+  if (alerts.length > 0) {
+    rows.push([btn(b.disableAllAlerts, 'alert:disable', 'danger')]);
+  }
+  rows.push([btn(b.back, 'menu:alerts'), btn(b.mainMenu, 'menu:main')]);
+  return inline(rows);
+}
+
+export function alertNotificationKeyboard(lang = 'ru', currency = 'USD') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.convertNow, `conv:ccy:${currency}`, 'primary')],
+    [btn(b.disableAllAlerts, 'alert:disable', 'danger')],
+  ]);
+}
+
+export function historyPeriodKeyboard(lang = 'ru', currency = 'USD') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [
+      btn(b.period7, `hist:period:${currency}:7`, 'primary'),
+      btn(b.period30, `hist:period:${currency}:30`, 'primary'),
+      btn(b.period90, `hist:period:${currency}:90`, 'primary'),
+    ],
+    [btn(b.back, 'menu:history'), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function historyAfterReportKeyboard(lang = 'ru', currency = 'USD') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [
+      btn(b.period7, `hist:period:${currency}:7`),
+      btn(b.period30, `hist:period:${currency}:30`),
+      btn(b.period90, `hist:period:${currency}:90`),
+    ],
+    [btn(b.back, 'menu:history'), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function settingsKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.editName, 'settings:name', 'primary')],
+    [btn(b.editLanguage, 'settings:language', 'primary')],
+    [btn(b.manageAlerts, 'menu:alerts', 'primary')],
+    [btn(b.defaultCurrency, 'settings:default_ccy', 'primary')],
+    [btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function defaultCurrencyKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn('🇺🇿 UZS', 'settings:set_ccy:UZS', 'primary'), btn('🇷🇺 RUB', 'settings:set_ccy:RUB', 'primary')],
+    [btn('🇪🇺 EUR', 'settings:set_ccy:EUR', 'primary'), btn('🇺🇸 USD', 'settings:set_ccy:USD', 'primary')],
+    [btn(b.back, 'menu:settings'), btn(b.mainMenu, 'menu:main')],
+  ]);
+}
+
+export function profileKeyboard(lang = 'ru') {
+  const b = getLocale(lang).buttons;
+  return inline([
+    [btn(b.settings, 'menu:settings', 'primary'), btn(b.alerts, 'menu:alerts', 'primary')],
+    [btn(b.mainMenu, 'menu:main')],
+  ]);
+}

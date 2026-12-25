@@ -75,11 +75,35 @@ export function converterResultKeyboard(lang = 'ru', sourceCurrency = 'USD') {
   ]);
 }
 
-export function allRatesKeyboard(lang = 'ru') {
+export function allRatesKeyboard(lang = 'ru', activeBase = 'USD') {
   const b = getLocale(lang).buttons;
+  const bases = [
+    { code: 'UZS', flag: '🇺🇿' },
+    { code: 'USD', flag: '🇺🇸' },
+    { code: 'EUR', flag: '🇪🇺' },
+    { code: 'RUB', flag: '🇷🇺' },
+  ];
+
+  const baseRow1 = bases.slice(0, 2).map((c) =>
+    btn(
+      activeBase === c.code ? `✅ ${c.flag} ${c.code}` : `${c.flag} ${c.code}`,
+      `rates:base:${c.code}`,
+      activeBase === c.code ? 'success' : 'primary'
+    )
+  );
+  const baseRow2 = bases.slice(2, 4).map((c) =>
+    btn(
+      activeBase === c.code ? `✅ ${c.flag} ${c.code}` : `${c.flag} ${c.code}`,
+      `rates:base:${c.code}`,
+      activeBase === c.code ? 'success' : 'primary'
+    )
+  );
+
   return inline([
-    [btn(b.refresh, 'rates:refresh', 'primary')],
-    [btn(b.converter, 'menu:converter'), btn(b.alerts, 'menu:alerts')],
+    baseRow1,
+    baseRow2,
+    [btn(b.refresh, `rates:refresh:${activeBase}`, 'primary')],
+    [btn(b.converter, 'menu:converter'), btn(b.alerts, `alert:base:${activeBase}`)],
     [btn(b.mainMenu, 'menu:main')],
   ]);
 }

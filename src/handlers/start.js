@@ -5,7 +5,7 @@ import {
   createUser,
   findUserByTelegramId,
 } from '../services/userService.js';
-import { getLatestRates } from '../services/currencyService.js';
+import { getLatestRates, getPairRate, getPreviousPairRate } from '../services/currencyService.js';
 import {
   allRatesKeyboard,
   languageKeyboard,
@@ -17,6 +17,7 @@ import {
   escapeHtml,
   formatDate,
   formatNumber,
+  formatSmartRate,
   formatTime,
   safeAnswerCbQuery,
   safeEditOrReplyHtml,
@@ -42,45 +43,57 @@ export async function showMainMenu(ctx, user, { sendReplyKeyboard = false } = {}
 }
 
 /**
- * Показывает все актуальные официальные курсы валют.
+ * Показывает курсы выбранной базовой валюты (UZS, USD, EUR, RUB) ко всем остальным валютам.
  */
-export async function showAllRates(ctx, user, { forceRefresh = false } = {}) {
+export async function showAllRates(ctx, user, { forceRefresh = false, baseCurrency = null } = {}) {
   const lang = user.language || 'ru';
   const t = getLocale(lang);
-  await clearSessionState(user.telegram_id);
+  clearSessionState(user.telegram_id);
 
+  const activeBase = baseCurrency || user.default_currency || 'USD';
   const data = await getLatestRates({ forceRefresh });
   if (!data || !data.rates) {
-    await sendConfiguredSticker(ctx.telegram, ctx.chat.id, 'error');
-    return safeEditOrReplyHtml(ctx, t.rates.noData, allRatesKeyboard(lang));
+    sendConfiguredSticker(ctx.telegram, ctx.chat.id, 'error');
+    return safeEditOrReplyHtml(ctx, t.rates.noData, allRatesKeyboard(lang, activeBase));
   }
 
+  const baseInfo = t.currencies[activeBase];
+  const multiplier = activeBase === 'UZS' ? 10000 : 1;
+  const amountLabel = activeBase === 'UZS' ? '10 000' : '1';
+  const targetCodes = ['UZS', 'USD', 'EUR', 'RUB'].filter((c) => c !== activeBase);
+
   const lines = [
-    t.rates.title,
+    `${t.rates.title} — ${baseInfo.flag} <b>${amountLabel} ${activeBase}</b>`,
     `<i>${t.rates.subtitle}</i>`,
     '━━━━━━━━━━━━━━━━━━',
     '',
   ];
 
-  for (const code of ['USD', 'EUR', 'RUB']) {
-    const item = data.rates[code];
-    if (!item) continue;
-    const ccy = t.currencies[code];
-    const diff = Number(item.diff || 0);
-    const diffPct = Number(item.diffPercent || 0);
+  for (const target of targetCodes) {
+    const targetInfo = t.currencies[target];
+    const currentPair = getPairRate(activeBase, target, data.rates);
+    const prevPair = getPreviousPairRate(activeBase, target, data.rates);
+    if (currentPair === null) continue;
+
+    const currentVal = currentPair * multiplier;
+    const prevVal = prevPair !== null ? prevPair * multiplier : currentVal;
+    const diff = currentVal - prevVal;
+    const diffPct = prevVal > 0 ? (diff / prevVal) * 100 : 0;
 
     let indicator = '➖';
     let diffText = t.rates.unchanged;
 
-    if (diff > 0) {
+    if (diff > 1e-6) {
       indicator = '📈 🟢';
-      diffText = `+${formatNumber(diff, 2)} UZS (+${formatNumber(diffPct, 2)}%)`;
-    } else if (diff < 0) {
+      diffText = `+${formatSmartRate(diff)} ${target} (+${formatNumber(diffPct, 2)}%)`;
+    } else if (diff < -1e-6) {
       indicator = '📉 🔴';
-      diffText = `${formatNumber(diff, 2)} UZS (${formatNumber(diffPct, 2)}%)`;
+      diffText = `${formatSmartRate(diff)} ${target} (${formatNumber(diffPct, 2)}%)`;
     }
 
-    lines.push(`${ccy.flag} <b>1 ${code} = ${formatNumber(item.rate, 2)} UZS</b>`);
+    lines.push(
+      `${targetInfo.flag} <b>${amountLabel} ${activeBase} = ${formatSmartRate(currentVal)} ${target}</b>`
+    );
     lines.push(`     ${indicator} <i>${diffText}</i>`);
     lines.push('');
   }
@@ -95,10 +108,10 @@ export async function showAllRates(ctx, user, { forceRefresh = false } = {}) {
   }
 
   if (forceRefresh && ctx.callbackQuery) {
-    await safeAnswerCbQuery(ctx, data.isStale ? t.rates.cachedToast : t.rates.refreshedToast);
+    safeAnswerCbQuery(ctx, data.isStale ? t.rates.cachedToast : t.rates.refreshedToast);
   }
 
-  return safeEditOrReplyHtml(ctx, lines.join('\n'), allRatesKeyboard(lang));
+  return safeEditOrReplyHtml(ctx, lines.join('\n'), allRatesKeyboard(lang, activeBase));
 }
 
 /**
@@ -171,13 +184,24 @@ export function registerStartHandlers(bot) {
     return showAllRates(ctx, user, { forceRefresh: false });
   });
 
-  bot.action('rates:refresh', async (ctx) => {
+  bot.action(/^rates:base:(UZS|USD|EUR|RUB)$/, async (ctx) => {
+    safeAnswerCbQuery(ctx);
+    const baseCurrency = ctx.match[1];
     const user = await findUserByTelegramId(ctx.from.id);
     if (!user || user.registration_step !== 'completed') {
-      await safeAnswerCbQuery(ctx);
       return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
     }
-    return showAllRates(ctx, user, { forceRefresh: true });
+    return showAllRates(ctx, user, { forceRefresh: false, baseCurrency });
+  });
+
+  bot.action(/^rates:refresh(?::(UZS|USD|EUR|RUB))?$/, async (ctx) => {
+    const baseCurrency = ctx.match[1] || null;
+    const user = await findUserByTelegramId(ctx.from.id);
+    if (!user || user.registration_step !== 'completed') {
+      safeAnswerCbQuery(ctx);
+      return safeReplyHtml(ctx, getLocale('ru').errors.notRegistered);
+    }
+    return showAllRates(ctx, user, { forceRefresh: true, baseCurrency });
   });
 
   bot.action('menu:profile', async (ctx) => {
